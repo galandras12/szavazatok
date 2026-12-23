@@ -159,14 +159,25 @@ function pickNews(e, party) {
   const until = dayNo(lastPoint ? `${e.y}-12-31` : `${e.y}-${pad(e.m)}-${pad(e.d || 28)}`);
   return window.NEWS
     .filter(n => !!n.p === party && dayNo(n.d) <= until && until - dayNo(n.d) <= 305)
-    .slice(-3).reverse();
+    // turning points stay while they are in the window, the rest is newest first
+    .sort((a, b) => (b.pin || 0) - (a.pin || 0) || dayNo(b.d) - dayNo(a.d))
+    .slice(0, party ? 3 : 4)
+    .sort((a, b) => dayNo(b.d) - dayNo(a.d));
 }
+const CATEGORY = {
+  mig: ['#ff8fab', '🌍 Migráció'],
+  war: ['#ff5d5d', '⚔️ Háború'],
+  debt: ['#c9a227', '📊 Államadósság, pénzügyek'],
+  fx: ['#38d9f5', '💱 Forintárfolyam'],
+};
 function card(n) {
   const p = n.p && PARTIES.find(q => q.id === n.p);
   const li = el('li', 'news');
-  li.style.setProperty('--c', p ? p.color : '#8b93a7');
+  const cat = CATEGORY[n.c];
+  li.style.setProperty('--c', p ? p.color : cat?.[0] ?? '#8b93a7');
   const meta = el('span', 'meta', `${n.d.replaceAll('-', '. ')}. · ${n.m}`);
   if (p) meta.prepend(el('b', '', p.id === 'kozos' ? 'Közös ellenzék' : p.name), ' · ');
+  else if (cat) meta.prepend(el('b', '', cat[1]), ' · ');
   const h = el('h3');
   h.append(link(n.u, n.h));
   li.append(meta, h, el('p', '', n.s));
