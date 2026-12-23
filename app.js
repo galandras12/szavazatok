@@ -190,7 +190,8 @@ function feeds(e) {
     const key = items.map(n => n.u).join('|') || (party ? 'none' : `poll${idx}`);
     if (ul.dataset.key === key) continue;
     // Do not swap cards while the reader is on them.
-    if (playing && $(id).matches(':hover, :focus-within')) continue;
+    // (touch screens keep :hover after a tap, so only a real pointer counts)
+    if (playing && matchMedia('(hover: hover)').matches && $(id).matches(':hover')) continue;
     ul.dataset.key = key;
     if (items.length) ul.replaceChildren(...items.map(card));
     else if (party) ul.replaceChildren(el('li', 'empty', 'Ebből az időszakból nincs felvett párthír.'));
@@ -282,12 +283,67 @@ const toggleFull = () => document.fullscreenElement ? document.exitFullscreen() 
 $('full').onclick = toggleFull;
 if (!document.documentElement.requestFullscreen) $('full').hidden = true;
 addEventListener('keydown', e => {
-  if (show && (e.key === 'Escape' || e.key === ' ')) { e.preventDefault(); pause(); return; }
+  const media = mediaKey(e);
+  if (media) {
+    e.preventDefault();
+    if (media === 'stop') { pause(); toast('⏹ Megállítva'); }
+    else if (media === 'toggle') { if (!e.repeat) toggle(); }
+    else if (media === 'play') { if (show?.held || (!show && !playing)) toggle(); }
+    else if (media === 'pause') { if (show ? !show.held : playing) toggle(); }
+    else { pause(); go(idx + media); }
+    return;
+  }
+  if (show && e.key === 'Escape') { e.preventDefault(); pause(); return; }
+  // Space, or OK on a remote, when no control has the focus
+  if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest?.('a, button, input, select')) {
+    e.preventDefault(); if (!e.repeat) toggle(); return;
+  }
   if (e.target.tagName === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pause(); go(idx + (e.key === 'ArrowLeft' ? -1 : 1)); }
-  else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setPlaying(!playing); }
   else if (e.key === 'f' || e.key === 'F') toggleFull();
 });
+/* ---------- TV remotes, tap and click ---------- */
+// Key names, plus the key codes that LG webOS, Samsung Tizen, HbbTV and Android TV browsers send instead.
+const MEDIA_KEYS = {
+  MediaPlayPause: 'toggle', MediaPlay: 'play', MediaPause: 'pause', MediaStop: 'stop',
+  MediaFastForward: 1, MediaTrackNext: 1, MediaRewind: -1, MediaTrackPrevious: -1,
+};
+const MEDIA_CODES = {10252: 'toggle', 179: 'toggle', 415: 'play', 19: 'pause', 413: 'stop', 178: 'stop', 417: 1, 228: 1, 176: 1, 412: -1, 227: -1, 177: -1};
+const mediaKey = e => MEDIA_KEYS[e.key] ?? MEDIA_CODES[e.keyCode];
+
+let toastTimer;
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 2200);
+}
+/* Stops or restarts whatever is moving: the timeline, or the countdown of the final screen. */
+function toggle() {
+  let running;
+  if (show?.phase === 'finale') {
+    show.held = !show.held;
+    running = !show.held;
+    $('finale').classList.toggle('held', show.held);
+    countdown();
+  } else {
+    running = show ? false : !playing; // a tap during the rewind stops the tape
+    setPlaying(running);
+  }
+  toast(running ? '▶ Folytatódik' : '⏸ Megállítva – érintésre folytatódik');
+}
+addEventListener('click', e => {
+  if (e.target.closest('a, button, input, select, #timeline') || String(getSelection())) return;
+  toggle();
+});
+
+// Smart TV browsers get larger focus outlines and a short guide to the remote.
+if (/smart-?tv|web0s|webos|tizen|hbbtv|netcast|viera|bravia|aquos|hisense|vidaa|android tv|googletv|google tv|crkey|\baft[a-z]/i.test(navigator.userAgent)) {
+  document.body.classList.add('tv');
+  $('tvhelp').hidden = false;
+}
+
 // swipe on the timeline strip
 let sx = null;
 $('strip').addEventListener('pointerdown', e => sx = e.clientX);
@@ -344,7 +400,9 @@ function startFinale() {
 }
 function countdown() {
   const left = Math.max(0, FINALE_MS - show.t);
-  $('fCount').textContent = `Visszatekerés ${Math.ceil(left / 1000)} mp múlva`;
+  $('fCount').textContent = show.held
+    ? 'Megállítva – érintésre folytatódik'
+    : `Visszatekerés ${Math.ceil(left / 1000)} mp múlva`;
   $('fProgress').style.transform = `scaleX(${left / FINALE_MS})`;
 }
 function startRewind() {
@@ -355,6 +413,7 @@ function startRewind() {
   scrollTo({top: 0, behavior: calm.matches ? 'auto' : 'smooth'});
 }
 function showStep(dt) {
+  if (show.held) return;
   show.t += dt;
   if (show.phase === 'finale') {
     countdown();
@@ -376,6 +435,7 @@ function showStep(dt) {
 }
 function endShow() {
   show = null;
+  $('finale').classList.remove('held');
   $('finale').hidden = true;
   $('vhs').hidden = true;
   document.body.classList.remove('rewinding');

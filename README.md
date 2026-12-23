@@ -35,3 +35,13 @@ A patkó bal oldalán a párthoz nem köthető események, a jobb oldalán a pá
 
 ## Zárókép és visszatekerés
 Ha az automatikus lejátszás az idővonal végére ér, teljes képernyős zárókép jelenik meg 30 másodpercre (a 2010-es kiinduló értékekkel összevetve), majd fekete-fehér VHS-visszatekerés után elölről indul. Az „Maradok itt”, az `Esc` vagy a szóköz megállítja.
+
+## TV-távirányító és érintés
+| Gomb | Hatás |
+|---|---|
+| Play/Pause, OK | megállítás / folytatás |
+| Stop | megállítás |
+| Előre / vissza tekerés | egy lépés az idővonalon (és megáll) |
+| Érintés vagy kattintás üres felületen | megállítás / folytatás |
+
+A médiagombok csak akkor működnek, ha a TV böngészője továbbadja őket az oldalnak.

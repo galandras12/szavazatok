@@ -148,3 +148,13 @@ body.rewinding .row,body.rewinding #track,body.rewinding #horseshoe circle,body.
   #finale,#finale *,body.rewinding main,#vhs *{animation:none!important}
   #vhs .track,#vhs .noise{display:none}
 }
+
+/* ---------- remote and touch control ---------- */
+body{-webkit-tap-highlight-color:transparent}
+main{cursor:pointer}
+footer,.news p{cursor:auto}
+#toast{position:fixed;left:50%;bottom:8vh;z-index:110;transform:translateX(-50%);padding:.6rem 1.2rem;border-radius:2rem;background:#000d;color:#fff;font-weight:700;text-align:center;width:max-content;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.on{opacity:1}
+#finale.held *{animation-play-state:paused}
+#tvhelp{margin:.1rem 0;font-size:.7rem;color:var(--mut)}
+body.tv :focus{outline:3px solid #ffd24a;outline-offset:2px}
