@@ -13,7 +13,7 @@ const PARTIES = [
 ];
 // Horseshoe order, left to right
 const SEAT_ORDER = ['mszp','dk','kozos','mkkp','egyeb','tisza','fidesz','jobbik','mh'];
-const SRC_COLOR = {'Medián':'#5b8cff','21 Kutatóközpont':'#e879f9','Republikon':'#34d399','Hivatalos eredmény':'#ffd24a'};
+const SRC_COLOR = {'Medián':'#5b8cff','21 Kutatóközpont':'#e879f9','Republikon':'#34d399','Ipsos':'#ff6b9a','TÁRKI':'#38d9f5','Hivatalos eredmény':'#ffd24a'};
 const MONTHS = ['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'];
 const SHORT = ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'];
 const SCALE = 75; // percentage that fills the whole bar
