@@ -11,6 +11,28 @@
 </head>
 <body>
 <div id="flash"></div>
+<div id="finale" role="dialog" aria-modal="true" aria-labelledby="fTitle" hidden>
+  <div id="confetti" aria-hidden="true"></div>
+  <div class="box">
+    <h2 id="fTitle"></h2>
+    <p id="fSub"></p>
+    <svg id="fShoe"></svg>
+    <ul id="fBars"></ul>
+    <div class="fTimer"><i id="fProgress"></i></div>
+    <p id="fCount"></p>
+    <div class="fButtons">
+      <button id="rewindNow">⏪ Visszatekerés most</button>
+      <button id="stay">Maradok itt</button>
+    </div>
+  </div>
+</div>
+<div id="vhs" aria-hidden="true" hidden>
+  <div class="noise"></div>
+  <div class="track t1"></div>
+  <div class="track t2"></div>
+  <p class="rew">◀◀ REW</p>
+  <p class="counter" id="vhsCounter"></p>
+</div>
 <main>
   <header>
     <p class="kicker">Szavazati számláló · Magyarország 2010–2026</p>

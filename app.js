@@ -198,13 +198,15 @@ function feeds(e) {
     ul.scrollTop = 0;
   }
 }
-function go(i, duration) {
+/* fast: used by the rewind, which only needs date, bars and seats */
+function go(i, duration, fast) {
   idx = (i + list.length) % list.length;
   elapsed = 0;
   const e = list[idx], v = e.v;
-  setText($('dYear'), e.y + '.');
-  setText($('dMonth'), MONTHS[e.m-1]);
-  setText($('dDay'), e.d ? e.d + '.' : '');
+  const put = fast ? (n, t) => { n.textContent = t; } : setText;
+  put($('dYear'), e.y + '.');
+  put($('dMonth'), MONTHS[e.m-1]);
+  put($('dDay'), e.d ? e.d + '.' : '');
   $('srcBadge').textContent = e.src;
   $('srcTitle').textContent = e.title;
   $('srcTitle').href = e.url;
@@ -214,10 +216,10 @@ function go(i, duration) {
     const a = link(com.u, `Megrendelő: ${com.by}`);
     $('note').append(e.note ? ' · ' : '', a);
   }
-  feeds(e);
+  if (!fast) feeds(e);
   const election = e.t === 'election';
   document.querySelector('header').classList.toggle('election', election);
-  if (election) { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+  if (election && !fast) { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
   $('slider').value = idx;
   $('slider').setAttribute('aria-valuetext', `${fmtDate(e)}, ${e.src}`);
   [...$('track').children].forEach((t, k) => t.classList.toggle('cur', k === idx));
@@ -228,7 +230,7 @@ function go(i, duration) {
   $('leadPct').textContent = v[lead.id].toLocaleString('hu-HU', {maximumFractionDigits: 1}) + '%';
   $('leadPct').setAttribute('fill', lead.color);
   $('leadName').textContent = lead.name;
-  tween = {from: {...shown}, to: v, t: 0, dur: duration ?? Math.min(+$('speed').value * .75, playing ? 7000 : 1200)};
+  tween = {from: {...shown}, to: v, t: 0, dur: fast ? 90 : duration ?? Math.min(+$('speed').value * .75, playing ? 7000 : 1200)};
 }
 function frame(now) {
   const dt = last == null ? 0 : Math.min(100, now - last);
@@ -244,15 +246,20 @@ function frame(now) {
     }
     if (k === 1) tween = null;
   }
-  if (playing) {
+  if (show) showStep(dt);
+  else if (playing) {
     elapsed += dt;
     // elections stay on screen longer
     const hold = +$('speed').value * (list[idx].t === 'election' ? 2 : 1);
-    if (elapsed >= hold) go(idx + 1);
+    if (elapsed >= hold) {
+      if (idx === list.length - 1) startFinale();
+      else go(idx + 1);
+    }
   }
   requestAnimationFrame(frame);
 }
 function setPlaying(p) {
+  if (!p) endShow();
   playing = p; elapsed = 0;
   $('play').textContent = p ? '⏸' : '▶';
   $('play').setAttribute('aria-label', p ? 'Megállítás' : 'Lejátszás');
@@ -275,6 +282,7 @@ const toggleFull = () => document.fullscreenElement ? document.exitFullscreen() 
 $('full').onclick = toggleFull;
 if (!document.documentElement.requestFullscreen) $('full').hidden = true;
 addEventListener('keydown', e => {
+  if (show && (e.key === 'Escape' || e.key === ' ')) { e.preventDefault(); pause(); return; }
   if (e.target.tagName === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pause(); go(idx + (e.key === 'ArrowLeft' ? -1 : 1)); }
   else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setPlaying(!playing); }
@@ -288,6 +296,92 @@ $('strip').addEventListener('pointerup', e => {
   sx = null;
 });
 addEventListener('resize', () => { buildTimeline(); $('track').children[idx]?.classList.add('cur'); centerStrip(); });
+
+/* ---------- finale at the end of the timeline, then VHS rewind ---------- */
+const FINALE_MS = 30000, REWIND_MS = 8000;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let show = null; // {phase: 'finale' | 'rewind', t}
+const pct = v => v.toLocaleString('hu-HU', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '%';
+
+function startFinale() {
+  const first = list[0], e = list[list.length - 1];
+  show = {phase: 'finale', t: 0};
+  $('fTitle').textContent = `${e.y}. ${MONTHS[e.m-1]}`;
+  $('fSub').textContent = `Ide jutottunk ${first.y} óta · utolsó adat: ${e.src}, ${fmtDate(e)}`;
+
+  const ranked = PARTIES.filter(p => e.v[p.id] != null).sort((a, b) => e.v[b.id] - e.v[a.id]);
+  const max = e.v[ranked[0].id];
+  $('fBars').replaceChildren(...ranked.map((p, i) => {
+    const li = el('li');
+    li.style.setProperty('--c', p.color);
+    li.style.setProperty('--w', e.v[p.id] / max);
+    li.style.setProperty('--delay', `${1 + i * .35}s`);
+    const was = first.v[p.id];
+    li.append(el('span', 'n', p.name), el('span', 'r'), el('b', '', pct(e.v[p.id])),
+      el('small', '', was == null ? `${first.y}: nincs adat` : `${first.y}: ${pct(was)}`));
+    li.children[1].append(el('i'));
+    return li;
+  }));
+
+  const svg = $('horseshoe').cloneNode(true);
+  svg.id = 'fShoe';
+  svg.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+  svg.querySelectorAll('text').forEach(n => n.remove());
+  svg.querySelectorAll('circle').forEach((c, i) => c.style.animationDelay = `${i * 12}ms`);
+  $('fShoe').replaceWith(svg);
+
+  $('confetti').replaceChildren(...(calm.matches ? [] : Array.from({length: 90}, (_, i) => {
+    // confetti colours follow the shares
+    let x = i / 90 * ranked.reduce((a, p) => a + e.v[p.id], 0);
+    const p = ranked.find(q => (x -= e.v[q.id]) < 0) || ranked[0];
+    const s = el('s');
+    s.style.cssText = `left:${Math.random() * 100}%;background:${p.color};animation-delay:${-Math.random() * 7}s;animation-duration:${4 + Math.random() * 4}s`;
+    return s;
+  })));
+  $('finale').hidden = false;
+  $('rewindNow').focus({preventScroll: true});
+  countdown();
+}
+function countdown() {
+  const left = Math.max(0, FINALE_MS - show.t);
+  $('fCount').textContent = `Visszatekerés ${Math.ceil(left / 1000)} mp múlva`;
+  $('fProgress').style.transform = `scaleX(${left / FINALE_MS})`;
+}
+function startRewind() {
+  show = {phase: 'rewind', t: 0};
+  $('finale').hidden = true;
+  $('vhs').hidden = false;
+  document.body.classList.add('rewinding');
+  scrollTo({top: 0, behavior: calm.matches ? 'auto' : 'smooth'});
+}
+function showStep(dt) {
+  show.t += dt;
+  if (show.phase === 'finale') {
+    countdown();
+    if (show.t >= FINALE_MS) startRewind();
+    return;
+  }
+  const length = calm.matches ? 1500 : REWIND_MS;
+  const k = Math.min(1, show.t / length);
+  // the tape starts slowly, runs very fast, then brakes
+  const ease = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  const i = Math.round((list.length - 1) * (1 - ease));
+  if (i !== idx) go(i, null, true);
+  const s = Math.floor((length - show.t) / 40);
+  $('vhsCounter').textContent = `${list[idx].y}  -00:00:${pad(Math.max(0, Math.floor(s / 25)))}:${pad(Math.max(0, s % 25))}`;
+  if (k === 1) {
+    endShow();
+    go(0, 3000);
+  }
+}
+function endShow() {
+  show = null;
+  $('finale').hidden = true;
+  $('vhs').hidden = true;
+  document.body.classList.remove('rewinding');
+}
+$('rewindNow').onclick = startRewind;
+$('stay').onclick = pause;
 
 buildTimeline();
 go(0, 3000);

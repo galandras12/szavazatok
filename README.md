@@ -32,3 +32,6 @@ használata megállítja a lejátszást.
 
 ## Hírek és események (`news.js`)
 A patkó bal oldalán a párthoz nem köthető események, a jobb oldalán a pártok hírei jelennek meg (legfeljebb 3-3, az idővonal dátumát megelőző 10 hónapból). Ha nincs esemény, az aktuális felmérés kártyája látszik. A címek és linkek a kiadóké (HVG, Index, 444, Telex, Átlátszó), az összefoglalók sajátok. A válogatás nem teljes. A `window.COMMISSIONED` azokat a méréseket jelöli, amelyeknél a hivatkozott cikk megnevezi a megrendelőt.
+
+## Zárókép és visszatekerés
+Ha az automatikus lejátszás az idővonal végére ér, teljes képernyős zárókép jelenik meg 30 másodpercre (a 2010-es kiinduló értékekkel összevetve), majd fekete-fehér VHS-visszatekerés után elölről indul. Az „Maradok itt”, az `Esc` vagy a szóköz megállítja.

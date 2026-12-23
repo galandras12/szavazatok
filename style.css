@@ -100,3 +100,51 @@ footer{text-align:center;border-top:1px solid var(--line);padding-top:.6rem}
   :root{--u:12px}
 }
 @media (prefers-reduced-motion:reduce){.row,#track{transition:none}#flash{display:none}}
+
+/* ---------- finale ---------- */
+#finale{position:fixed;inset:0;z-index:100;overflow:auto;display:flex;padding:1rem;background:radial-gradient(ellipse at 50% 0,#1d2a5c,#05070f 70%);animation:fin 1.2s ease both}
+#finale[hidden],#vhs[hidden]{display:none}
+#finale .box{margin:auto;width:min(100%,60rem);text-align:center;position:relative}
+#finale h2{margin:0;font-size:clamp(2.4rem,min(8vw,9vh),9rem);font-weight:900;line-height:1.05;animation:zoom 1.4s cubic-bezier(.2,.9,.2,1) both;text-shadow:0 0 2rem #6f8bff99}
+#fSub{margin:.2rem 0 0;color:var(--mut)}
+#fShoe{width:min(100%,34rem);max-height:30vh;height:auto}
+#fShoe circle{transform-box:fill-box;transform-origin:center;animation:seat .6s cubic-bezier(.3,1.8,.5,1) both}
+#fBars{list-style:none;margin:.5rem 0;padding:0;display:grid;gap:.3rem;text-align:left}
+#fBars li{display:grid;grid-template-columns:minmax(6rem,11rem) 1fr 4.6rem 7.5rem;gap:.6rem;align-items:center;animation:newsin .6s var(--delay) ease both}
+#fBars .n{text-align:right;font-weight:700}
+#fBars .r{height:1.1rem;background:#ffffff0d;border-radius:.3rem;overflow:hidden}
+#fBars i{display:block;height:100%;width:calc(var(--w) * 100%);background:var(--c);box-shadow:0 0 1rem var(--c);transform-origin:left;animation:grow 2.2s var(--delay) cubic-bezier(.2,.8,.2,1) both}
+#fBars b{font-size:1.15rem;font-variant-numeric:tabular-nums;text-align:right}
+#fBars small{color:var(--mut)}
+.fTimer{height:4px;background:#ffffff1a;border-radius:2px;overflow:hidden}
+.fTimer i{display:block;height:100%;background:#ffd24a;transform-origin:left}
+#fCount{margin:.3rem 0;color:var(--mut);font-variant-numeric:tabular-nums}
+.fButtons{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap}
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#confetti s{position:absolute;top:-3vh;width:.55rem;height:1rem;opacity:.8;animation:fall linear infinite}
+@keyframes fin{from{opacity:0}}
+@keyframes zoom{from{opacity:0;transform:scale(2.4);letter-spacing:.3em}}
+@keyframes seat{from{opacity:0;transform:scale(0)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes fall{to{transform:translate3d(4vw,110vh,0) rotate(900deg)}}
+@media (max-width:600px){#fBars li{grid-template-columns:6.2rem 1fr 4rem;gap:.4rem;font-size:.85rem}#fBars small{display:none}}
+
+/* ---------- VHS rewind: black and white, jitter, noise, tracking bars ---------- */
+body.rewinding main{filter:grayscale(1) contrast(1.35) brightness(1.1) blur(.6px);animation:jitter .18s steps(3) infinite}
+body.rewinding .feed ul{visibility:hidden}
+body.rewinding .row,body.rewinding #track,body.rewinding #horseshoe circle,body.rewinding #leadPct{transition:none}
+#vhs{position:fixed;inset:0;z-index:101;pointer-events:none;overflow:hidden;font-family:ui-monospace,"Courier New",monospace;color:#fff;background:repeating-linear-gradient(#0000 0 2px,#0007 2px 4px)}
+#vhs .noise{position:absolute;inset:-100px;opacity:.22;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:noise .25s steps(4) infinite}
+#vhs .track{position:absolute;left:0;right:0;height:9vh;background:linear-gradient(#0000,#fff5 40%,#fff2 55%,#0000),repeating-linear-gradient(90deg,#fff3 0 3px,#0000 3px 11px);animation:roll 1.3s linear infinite}
+#vhs .t2{height:3vh;animation-duration:.8s;animation-delay:-.4s}
+#vhs p{position:absolute;margin:0;font-weight:700;font-size:clamp(1.4rem,4vw,4rem);text-shadow:3px 0 #000,-1px 0 #fff8;white-space:pre}
+#vhs .rew{top:5vh;left:5vw;animation:blink 1s steps(1) infinite}
+#vhs .counter{bottom:6vh;right:5vw}
+@keyframes jitter{0%{transform:translate(0)}33%{transform:translate(-4px,2px) skewX(.4deg)}66%{transform:translate(3px,-2px)}}
+@keyframes noise{25%{transform:translate(40px,-60px)}50%{transform:translate(-50px,30px)}75%{transform:translate(30px,50px)}}
+@keyframes roll{from{top:100%}to{top:-12vh}}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){
+  #finale,#finale *,body.rewinding main,#vhs *{animation:none!important}
+  #vhs .track,#vhs .noise{display:none}
+}
