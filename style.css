@@ -52,7 +52,28 @@ button:focus-visible,select:focus-visible,#slider:focus-visible{outline:3px soli
 .val .none{display:none;color:var(--mut)}
 .row.off .val>:not(.none){display:none}.row.off .val .none{display:block}
 
-#parliament{text-align:center}
+#parliament{text-align:center;display:grid;gap:.8rem;grid-template-columns:minmax(0,1fr)}
+.house{min-width:0}
+.feed{text-align:left;min-width:0;display:flex;flex-direction:column;min-height:0}
+.feed h2{margin:0 0 .35rem;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.feed ul{list-style:none;margin:0;padding:0;display:grid;gap:.4rem;align-content:start;overflow-y:auto;min-height:0;scrollbar-width:thin}
+.news{border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 11%,transparent);border-radius:.5rem;padding:.35rem .6rem;animation:newsin .7s ease both}
+.news .meta{font-size:.65rem;color:var(--mut)}
+.news .meta b{color:var(--c)}
+.news h3{margin:.1rem 0;font-size:.8rem;line-height:1.25}
+.news h3 a{color:inherit;text-decoration:none}
+.news h3 a:hover,.news h3 a:focus-visible{text-decoration:underline}
+.news h3 a::after{content:" ↗";color:var(--c)}
+.news p{margin:0;font-size:.72rem;line-height:1.3;color:var(--mut)}
+.empty{font-size:.72rem;color:var(--mut)}
+#note a{color:inherit}
+@keyframes newsin{from{opacity:0;transform:translateY(.6rem)}}
+@media (min-width:600px) and (max-width:899px){#parliament{grid-template-columns:1fr 1fr}.house{grid-column:1/-1;order:-1}}
+@media (min-width:900px){
+  #parliament{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr)}
+  .feed{height:max(17rem,30vh);contain:size}
+}
+@media (max-width:599px){.house{order:-1}}
 #horseshoe{width:100%;max-width:44rem;height:auto;max-height:max(15rem,30vh)}
 #horseshoe circle{transition:fill .9s}
 #leadPct{font-size:15px;font-weight:900;transition:fill .9s}

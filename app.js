@@ -139,6 +139,65 @@ function setText(el, text) {
   el.textContent = text;
   el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
 }
+const pad = n => String(n).padStart(2, '0');
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+function link(url, text) {
+  const a = el('a', '', text);
+  a.href = url; a.target = '_blank'; a.rel = 'noopener';
+  a.addEventListener('click', () => pause());
+  return a;
+}
+const dayNo = s => Date.parse(s) / 864e5;
+/* Newest items up to the shown date, at most 10 months old. The last point of the timeline runs to year end. */
+function pickNews(e, party) {
+  const lastPoint = e === window.POLLS[window.POLLS.length - 1];
+  const until = dayNo(lastPoint ? `${e.y}-12-31` : `${e.y}-${pad(e.m)}-${pad(e.d || 28)}`);
+  return window.NEWS
+    .filter(n => !!n.p === party && dayNo(n.d) <= until && until - dayNo(n.d) <= 305)
+    .slice(-3).reverse();
+}
+function card(n) {
+  const p = n.p && PARTIES.find(q => q.id === n.p);
+  const li = el('li', 'news');
+  li.style.setProperty('--c', p ? p.color : '#8b93a7');
+  const meta = el('span', 'meta', `${n.d.replaceAll('-', '. ')}. · ${n.m}`);
+  if (p) meta.prepend(el('b', '', p.id === 'kozos' ? 'Közös ellenzék' : p.name), ' · ');
+  const h = el('h3');
+  h.append(link(n.u, n.h));
+  li.append(meta, h, el('p', '', n.s));
+  return li;
+}
+function pollCard(e) {
+  const li = el('li', 'news');
+  li.style.setProperty('--c', '#ffd24a');
+  const top = PARTIES.filter(p => p.id !== 'egyeb' && e.v[p.id] != null)
+    .sort((a, b) => e.v[b.id] - e.v[a.id]).slice(0, 3)
+    .map(p => `${p.name} ${e.v[p.id].toLocaleString('hu-HU', {maximumFractionDigits: 1})}%`);
+  const h = el('h3');
+  h.append(link(e.url, e.title));
+  li.append(el('span', 'meta', `${fmtDate(e)} · ${e.src}`), h, el('p', '', top.join(' · ')));
+  return li;
+}
+function feeds(e) {
+  for (const [id, party] of [['events', false], ['partynews', true]]) {
+    const ul = $(id).querySelector('ul');
+    const items = pickNews(e, party);
+    const key = items.map(n => n.u).join('|') || (party ? 'none' : `poll${idx}`);
+    if (ul.dataset.key === key) continue;
+    // Do not swap cards while the reader is on them.
+    if (playing && $(id).matches(':hover, :focus-within')) continue;
+    ul.dataset.key = key;
+    if (items.length) ul.replaceChildren(...items.map(card));
+    else if (party) ul.replaceChildren(el('li', 'empty', 'Ebből az időszakból nincs felvett párthír.'));
+    else ul.replaceChildren(pollCard(e));
+    ul.scrollTop = 0;
+  }
+}
 function go(i, duration) {
   idx = (i + list.length) % list.length;
   elapsed = 0;
@@ -150,6 +209,12 @@ function go(i, duration) {
   $('srcTitle').textContent = e.title;
   $('srcTitle').href = e.url;
   $('note').textContent = e.note || '';
+  const com = window.COMMISSIONED[`${e.y}-${pad(e.m)}-${pad(e.d || 0)}|${e.src}`];
+  if (com) {
+    const a = link(com.u, `Megrendelő: ${com.by}`);
+    $('note').append(e.note ? ' · ' : '', a);
+  }
+  feeds(e);
   const election = e.t === 'election';
   document.querySelector('header').classList.toggle('election', election);
   if (election) { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }

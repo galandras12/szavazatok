@@ -29,3 +29,6 @@ használata megállítja a lejátszást.
 - A hivatalos eredmények a listás szavazatszámokból számolt arányok.
 - Közös ellenzéki listák (2014, 2020–2022, 2024) külön „Közös lista” sávon jelennek meg, mert pártokra nem bonthatók.
 - Az „Egyéb” = 100 % mínusz a külön feltüntetett pártok (benne pl. LMP, Momentum).
+
+## Hírek és események (`news.js`)
+A patkó bal oldalán a párthoz nem köthető események, a jobb oldalán a pártok hírei jelennek meg (legfeljebb 3-3, az idővonal dátumát megelőző 10 hónapból). Ha nincs esemény, az aktuális felmérés kártyája látszik. A címek és linkek a kiadóké (HVG, Index, 444, Telex, Átlátszó), az összefoglalók sajátok. A válogatás nem teljes. A `window.COMMISSIONED` azokat a méréseket jelöli, amelyeknél a hivatkozott cikk megnevezi a megrendelőt.
