@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b18">
+<title>Szavazati számláló 2010–2026</title>
+<meta name="description" content="Magyar pártpreferenciák és választási eredmények animált idővonalon, 2010–2026.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗳️</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="flash"></div>
+<main>
+  <header>
+    <p class="kicker">Szavazati számláló · Magyarország 2010–2026</p>
+    <h1 id="date"><span id="dYear"></span><span id="dMonth"></span><span id="dDay"></span></h1>
+    <p id="source"><span id="srcBadge"></span> <a id="srcTitle" target="_blank" rel="noopener"></a></p>
+    <p id="note"></p>
+  </header>
+
+  <section id="timeline" aria-label="Idővonal">
+    <div id="strip"><div id="track"></div></div>
+    <input id="slider" type="range" min="0" value="0" step="1" aria-label="Időpont kiválasztása">
+    <div id="years"></div>
+    <div class="controls">
+      <button id="prev" title="Előző (←)" aria-label="Előző">⏮</button>
+      <button id="play" title="Lejátszás / megállítás (szóköz)">⏸</button>
+      <button id="next" title="Következő (→)" aria-label="Következő">⏭</button>
+      <select id="speed" aria-label="Sebesség">
+        <option value="9000">Nagyon lassú</option>
+        <option value="6000" selected>Lassú, drámai</option>
+        <option value="3500">Közepes</option>
+        <option value="1800">Gyors</option>
+      </select>
+      <select id="filter" aria-label="Adatszolgáltató">
+        <option value="">Minden forrás</option>
+        <option>Medián</option>
+        <option>21 Kutatóközpont</option>
+        <option>Republikon</option>
+        <option value="Hivatalos eredmény">Csak hivatalos eredmények</option>
+      </select>
+      <button id="full" title="Teljes képernyő (F)" aria-label="Teljes képernyő">⛶</button>
+    </div>
+  </section>
+
+  <section id="bars" aria-label="Pártok támogatottsága"></section>
+
+  <section id="parliament" aria-label="Parlamenti patkó">
+    <svg id="horseshoe" viewBox="-105 -105 210 110" preserveAspectRatio="xMidYMax meet">
+      <text id="leadPct" x="0" y="-14" text-anchor="middle"></text>
+      <text id="leadName" x="0" y="-3" text-anchor="middle"></text>
+    </svg>
+    <p class="hint">A patkó 199 helye a fenti százalékok <b>arányos szemléltetése</b>, nem valódi mandátumszám.</p>
+  </section>
+
+  <footer>
+    <p>Források: Medián, 21 Kutatóközpont, Republikon (a forrásonkénti linkek a cím alatt), Nemzeti Választási Iroda listás szavazatszámai –
+    nagyrészt a <a href="https://en.wikipedia.org/wiki/Opinion_polling_for_the_2026_Hungarian_parliamentary_election" target="_blank" rel="noopener">Wikipedia</a> táblázataiból (CC BY-SA 4.0).</p>
+    <p>A közvélemény-kutatások módszertana (mintavétel, bázis) intézetenként és időszakonként eltér, ezért az értékek nem hasonlíthatók össze közvetlenül. A „–” azt jelenti, hogy a pártról nincs külön adat; ilyenkor az az „Egyéb” része.</p>
+  </footer>
+</main>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

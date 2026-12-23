@@ -1,0 +1,230 @@
+(() => {
+'use strict';
+const PARTIES = [
+  {id:'fidesz', name:'Fidesz–KDNP', color:'#ff7a00'},
+  {id:'tisza',  name:'Tisza Párt',  color:'#14c2b0'},
+  {id:'mszp',   name:'MSZP',        color:'#e3242b'},
+  {id:'dk',     name:'DK',          color:'#1f6bff'},
+  {id:'jobbik', name:'Jobbik',      color:'#0f7a3d'},
+  {id:'mh',     name:'Mi Hazánk',   color:'#8ee64a'},
+  {id:'mkkp',   name:'Kétfarkú Kutya',color:'#9ca3af'},
+  {id:'kozos',  name:'Közös lista', color:'#b06cf0'},   // joint opposition lists
+  {id:'egyeb',  name:'Egyéb pártok',color:'#ffffff'},
+];
+// Horseshoe order, left to right
+const SEAT_ORDER = ['mszp','dk','kozos','mkkp','egyeb','tisza','fidesz','jobbik','mh'];
+const SRC_COLOR = {'Medián':'#5b8cff','21 Kutatóközpont':'#e879f9','Republikon':'#34d399','Hivatalos eredmény':'#ffd24a'};
+const MONTHS = ['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'];
+const SHORT = ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'];
+const SCALE = 75; // percentage that fills the whole bar
+const $ = id => document.getElementById(id);
+const fmtDate = e => `${e.y}. ${MONTHS[e.m-1]}${e.d ? ' ' + e.d + '.' : ''}`;
+
+let list = window.POLLS, idx = 0, playing = true, elapsed = 0, last = null;
+const shown = Object.fromEntries(PARTIES.map(p => [p.id, 0]));
+let tween = null;
+
+/* ---------- bars with rolling (odometer) digits ---------- */
+const digitStrip = () => `<span class="d"><span>${[...'01234567890'].map(n => `<b>${n}</b>`).join('')}</span></span>`;
+const rows = {};
+for (const p of PARTIES) {
+  const el = document.createElement('div');
+  el.className = 'row';
+  el.style.setProperty('--c', p.color);
+  el.innerHTML = `<div class="name">${p.name}</div><div class="rail"><div class="fill"></div></div>
+    <div class="val">${digitStrip()}${digitStrip()}<span>,</span>${digitStrip()}<span>%</span><span class="none">–</span></div>`;
+  $('bars').append(el);
+  const d = el.querySelectorAll('.d');
+  rows[p.id] = {el, fill: el.querySelector('.fill'), tens: d[0], ones: d[1], tenth: d[2]};
+}
+function roll(el, pos) { el.firstChild.style.transform = `translateY(${-pos * 1.2}em)`; }
+function paint(id, v) {
+  const r = rows[id], x = v * 10;
+  const whole = Math.floor(x + 1e-6), frac = Math.max(0, x - whole);
+  const t = whole % 10, o = Math.floor(whole / 10) % 10, h = Math.floor(whole / 100) % 10;
+  roll(r.tenth, t + frac);
+  roll(r.ones, o + (t === 9 ? frac : 0));
+  roll(r.tens, h + (t === 9 && o === 9 ? frac : 0));
+  r.tens.style.visibility = v >= 9.995 ? 'visible' : 'hidden';
+  r.fill.style.width = Math.min(100, v / SCALE * 100) + '%';
+}
+
+/* ---------- horseshoe ---------- */
+const SEATS = 199, seats = [];
+(() => {
+  const radii = Array.from({length: 7}, (_, i) => 48 + i * 8.6);
+  const sum = radii.reduce((a, b) => a + b, 0);
+  const counts = radii.map(r => Math.round(SEATS * r / sum));
+  counts[counts.length - 1] += SEATS - counts.reduce((a, b) => a + b, 0);
+  radii.forEach((r, i) => {
+    for (let k = 0; k < counts[i]; k++) {
+      const a = Math.PI * (1 - k / (counts[i] - 1));
+      seats.push({a, r, x: r * Math.cos(a), y: -r * Math.sin(a) - 2});
+    }
+  });
+  seats.sort((p, q) => q.a - p.a || p.r - q.r);
+  const svg = $('horseshoe');
+  for (const s of seats) {
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', s.x.toFixed(2)); c.setAttribute('cy', s.y.toFixed(2));
+    c.setAttribute('r', 3.1); c.setAttribute('fill', '#263055');
+    svg.append(c); s.el = c;
+  }
+})();
+function colorSeats(v) {
+  const total = SEAT_ORDER.reduce((a, id) => a + (v[id] || 0), 0);
+  const q = SEAT_ORDER.map(id => ({id, raw: (v[id] || 0) / total * SEATS}));
+  q.forEach(o => o.n = Math.floor(o.raw));
+  let left = SEATS - q.reduce((a, o) => a + o.n, 0);
+  [...q].sort((a, b) => (b.raw - b.n) - (a.raw - a.n)).forEach(o => { if (left-- > 0) o.n++; });
+  let i = 0;
+  for (const o of q) {
+    const color = PARTIES.find(p => p.id === o.id).color;
+    for (let k = 0; k < o.n; k++) seats[i++].el.setAttribute('fill', color);
+  }
+}
+
+/* ---------- ranking ---------- */
+function reorder(v) {
+  const hasJoint = v.kozos != null;
+  const visible = PARTIES.filter(p => p.id !== 'kozos' || hasJoint);
+  // measured parties first, by share; "Egyéb" keeps its place in the ranking; unmeasured sink
+  const ranked = [...visible].sort((a, b) => (v[b.id] ?? -1) - (v[a.id] ?? -1));
+  ranked.forEach((p, i) => {
+    rows[p.id].el.style.transform = `translateY(calc(var(--rh) * ${i}))`;
+    rows[p.id].el.style.zIndex = 20 - i;
+  });
+  for (const p of PARTIES) {
+    rows[p.id].el.classList.toggle('off', v[p.id] == null);
+    rows[p.id].el.classList.toggle('hidden', p.id === 'kozos' && !hasJoint);
+  }
+  $('bars').style.height = `calc(var(--rh) * ${visible.length})`;
+}
+
+/* ---------- timeline ---------- */
+function buildTimeline() {
+  const track = $('track');
+  track.textContent = '';
+  list.forEach((e, i) => {
+    const b = document.createElement('button');
+    b.className = 'tick' + (e.t === 'election' ? ' el' : '');
+    b.style.setProperty('--c', SRC_COLOR[e.src]);
+    const what = e.t === 'election' ? e.title.replace(' – listás eredmény', '') : 'kutatás';
+    b.innerHTML = `<b>${e.y}. ${SHORT[e.m-1]}${e.d ? ' ' + e.d + '.' : ''}</b><i></i><small>${e.t === 'election' ? what : e.src + ' ' + what}</small>`;
+    b.onclick = () => { pause(); go(i); };
+    track.append(b);
+  });
+  $('slider').max = list.length - 1;
+  const years = $('years'); years.textContent = '';
+  let prevX = -100;
+  list.forEach((e, i) => {
+    if (i && list[i-1].y === e.y) return;
+    const x = i / Math.max(1, list.length - 1) * 100;
+    if (x - prevX < (innerWidth < 700 ? 9 : 4.5)) return;
+    prevX = x;
+    const s = document.createElement('span');
+    s.textContent = innerWidth < 700 ? '’' + String(e.y).slice(2) : e.y;
+    s.style.left = `calc(${x}% + ${8 - x * .16}px)`;
+    years.append(s);
+  });
+}
+function centerStrip() {
+  const tick = $('track').children[idx];
+  if (tick) $('track').style.transform = `translateX(${-(tick.offsetLeft + tick.offsetWidth / 2)}px)`;
+}
+
+/* ---------- state ---------- */
+function setText(el, text) {
+  if (el.textContent === text) return;
+  el.textContent = text;
+  el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+}
+function go(i, duration) {
+  idx = (i + list.length) % list.length;
+  elapsed = 0;
+  const e = list[idx], v = e.v;
+  setText($('dYear'), e.y + '.');
+  setText($('dMonth'), MONTHS[e.m-1]);
+  setText($('dDay'), e.d ? e.d + '.' : '');
+  $('srcBadge').textContent = e.src;
+  $('srcTitle').textContent = e.title;
+  $('srcTitle').href = e.url;
+  $('note').textContent = e.note || '';
+  const election = e.t === 'election';
+  document.querySelector('header').classList.toggle('election', election);
+  if (election) { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+  $('slider').value = idx;
+  $('slider').setAttribute('aria-valuetext', `${fmtDate(e)}, ${e.src}`);
+  [...$('track').children].forEach((t, k) => t.classList.toggle('cur', k === idx));
+  centerStrip();
+  reorder(v);
+  colorSeats(v);
+  const lead = PARTIES.filter(p => p.id !== 'egyeb' && v[p.id] != null).sort((a, b) => v[b.id] - v[a.id])[0];
+  $('leadPct').textContent = v[lead.id].toLocaleString('hu-HU', {maximumFractionDigits: 1}) + '%';
+  $('leadPct').setAttribute('fill', lead.color);
+  $('leadName').textContent = lead.name;
+  tween = {from: {...shown}, to: v, t: 0, dur: duration ?? Math.min(+$('speed').value * .75, playing ? 7000 : 1200)};
+}
+function frame(now) {
+  const dt = last == null ? 0 : Math.min(100, now - last);
+  last = now;
+  if (tween) {
+    tween.t += dt;
+    const k = Math.min(1, tween.t / tween.dur);
+    const ease = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    for (const p of PARTIES) {
+      const to = Math.round((tween.to[p.id] ?? 0) * 10) / 10;
+      shown[p.id] = tween.from[p.id] + (to - tween.from[p.id]) * ease;
+      paint(p.id, shown[p.id]);
+    }
+    if (k === 1) tween = null;
+  }
+  if (playing) {
+    elapsed += dt;
+    // elections stay on screen longer
+    const hold = +$('speed').value * (list[idx].t === 'election' ? 2 : 1);
+    if (elapsed >= hold) go(idx + 1);
+  }
+  requestAnimationFrame(frame);
+}
+function setPlaying(p) {
+  playing = p; elapsed = 0;
+  $('play').textContent = p ? '⏸' : '▶';
+  $('play').setAttribute('aria-label', p ? 'Megállítás' : 'Lejátszás');
+}
+const pause = () => setPlaying(false);
+
+$('slider').addEventListener('input', e => { pause(); go(+e.target.value, 900); });
+$('prev').onclick = () => { pause(); go(idx - 1); };
+$('next').onclick = () => { pause(); go(idx + 1); };
+$('play').onclick = () => setPlaying(!playing);
+$('speed').onchange = () => { elapsed = 0; };
+$('filter').onchange = e => {
+  const cur = list[idx], key = x => x.y * 10000 + x.m * 100 + (x.d || 15);
+  list = window.POLLS.filter(x => !e.target.value || x.src === e.target.value);
+  buildTimeline();
+  const i = list.findIndex(x => key(x) >= key(cur));
+  go(i < 0 ? list.length - 1 : i);
+};
+const toggleFull = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+$('full').onclick = toggleFull;
+if (!document.documentElement.requestFullscreen) $('full').hidden = true;
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pause(); go(idx + (e.key === 'ArrowLeft' ? -1 : 1)); }
+  else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setPlaying(!playing); }
+  else if (e.key === 'f' || e.key === 'F') toggleFull();
+});
+// swipe on the timeline strip
+let sx = null;
+$('strip').addEventListener('pointerdown', e => sx = e.clientX);
+$('strip').addEventListener('pointerup', e => {
+  if (sx != null && Math.abs(e.clientX - sx) > 40) { pause(); go(idx + Math.round((sx - e.clientX) / 60)); }
+  sx = null;
+});
+addEventListener('resize', () => { buildTimeline(); $('track').children[idx]?.classList.add('cur'); centerStrip(); });
+
+buildTimeline();
+go(0, 3000);
+requestAnimationFrame(frame);
+})();
